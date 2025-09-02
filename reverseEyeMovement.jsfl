@@ -1,0 +1,76 @@
+(function main() {
+    var file = fl.configURI + "Commands/commonVariables.jsfl";
+    fl.runScript(file);
+    var doc = fl.getDocumentDOM();
+    if (!doc) {
+        alert("No document open!");
+        return;
+    }
+
+    var timeline = doc.getTimeline();
+    var layers = timeline.layers;
+    var startFrame = timeline.currentFrame;
+    var moveFrames = CONFIG.moveFrames; // number of frames for movement tween
+    var moveAmount = CONFIG.moveAmount; // default pixels to move
+    // var moveFrames = 6; // number of frames for return tween
+    // var moveAmount = 8; // must match the forward script
+
+    function findLayerIndex(layerName) {
+        for (var i = 0; i < layers.length; i++) {
+            if (layers[i].name.toLowerCase() === layerName.toLowerCase()) return i;
+        }
+        return -1;
+    }
+
+    function ensureKeyframe(layerIndex, frameIndex) {
+        timeline.setSelectedLayers(layerIndex);
+        timeline.setSelectedFrames(frameIndex, frameIndex);
+        var fr = layers[layerIndex].frames[frameIndex];
+        if (!fr || !fr.isKeyframe) {
+            timeline.insertKeyframe(frameIndex);
+        }
+    }
+
+    function getElement(layerIndex, frameIndex) {
+        var fr = layers[layerIndex].frames[frameIndex];
+        if (fr && fr.elements && fr.elements.length > 0) return fr.elements[0];
+        return null;
+    }
+
+    function createClassicTweenRange(layerIndex, start, end) {
+        timeline.setSelectedLayers(layerIndex);
+        timeline.setSelectedFrames(start, end);
+        timeline.createMotionTween();
+    }
+
+    // ✅ Reverse movement
+    function reverseEyes(layerName, direction, amount) {
+        var idx = findLayerIndex(layerName);
+        if (idx < 0) {
+            alert("Layer not found: " + layerName);
+            return;
+        }
+
+        var start = startFrame;
+        var end = startFrame + moveFrames;
+
+        ensureKeyframe(idx, start);
+        ensureKeyframe(idx, end);
+
+        var el = getElement(idx, end);
+        if (!el) return;
+
+        switch (direction.toLowerCase()) {
+            case "left":  el.x += amount; break;  // reverse
+            case "right": el.x -= amount; break;
+            case "up":    el.y += amount; break;
+            case "down":  el.y -= amount; break;
+        }
+
+        // createClassicTweenRange(idx, start, end);
+    }
+
+    // 👇 Example: if you moved them "left" earlier
+    reverseEyes("eyeBall", "left", moveAmount);
+
+})();
