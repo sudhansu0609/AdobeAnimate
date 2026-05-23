@@ -8,10 +8,15 @@
     var current = tl.currentFrame;
     var layers = tl.layers;
 
-    // Collect target layers (skip folders)
+    // Collect target layers (skip folders and skip names containing "sound" or "camera" (case-insensitive) or layer_1)
     var targets = [];
     for (var i = 0; i < layers.length; i++) {
-        if (layers[i].layerType !== "folder") targets.push(i);
+        if (layers[i].layerType === "folder") continue;
+        var lname = (layers[i].name || "").toLowerCase();
+        if (lname.indexOf("sound") !== -1) continue;
+        //if (lname.indexOf("camera") !== -1) continue;
+        //if (/layer[_\s]?1/.test(lname)) continue;
+        targets.push(i);
     }
     if (!targets.length) return;
 
@@ -23,14 +28,10 @@
             visible: layers[j].visible,
             outline: layers[j].outline
         };
-        // if (layers[j].layerType !== "folder") {
-        //     layers[j].locked  = false;
-        //     layers[j].visible = true;
-        //     layers[j].outline = false;
-        // }
+        // leave original locked/visible/outline as-is while we operate
     }
 
-    // Ensure each layer reaches the current frame (extend with F5-like insert)
+    // Ensure each target layer reaches the current frame (extend with F5-like insert)
     for (var k = 0; k < targets.length; k++) {
         var li = targets[k];
 
@@ -66,6 +67,7 @@
     }
 
     // Rebuild a multi-layer selection so ALL the new keyframes stay selected
+    // Start by selecting the first target (replace), then append others
     tl.setSelectedLayers(targets[0], true);
     tl.setSelectedFrames(current, current, true);
     for (var n = 1; n < targets.length; n++) {
@@ -81,5 +83,4 @@
     }
 
     tl.currentFrame = current;
-    // fl.trace("F6 inserted on all layers at frame " + current + " and kept selected.");
 })();

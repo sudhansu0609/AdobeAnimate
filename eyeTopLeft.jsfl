@@ -1,6 +1,7 @@
 (function main() {
     var file = fl.configURI + "Commands/commonVariables.jsfl";
-    fl.runScript(file);
+    try { fl.runScript(file); } catch (e) {}
+
     var doc = fl.getDocumentDOM();
     if (!doc) {
         alert("No document open!");
@@ -10,14 +11,15 @@
     var timeline = doc.getTimeline();
     var layers = timeline.layers;
     var startFrame = timeline.currentFrame;
-    var moveFrames = CONFIG.moveFrames; // number of frames for movement tween
-    var moveAmount = CONFIG.moveAmount; // default pixels to move
-    // var moveFrames = 6; // number of frames for movement tween
-    // var moveAmount = 8; // default pixels to move
+
+    // CONFIG Variable mapping
+    var moveFrames = (typeof CONFIG !== "undefined" && CONFIG.moveFrames) ? CONFIG.moveFrames : 6;
+    // Using moveAmountlESS as requested, with a fallback to 4
+    var moveAmount = (typeof CONFIG !== "undefined" && typeof CONFIG.moveAmountlESS !== "undefined") ? CONFIG.moveAmountlESS : 4;
 
     function findLayerIndex(layerName) {
         for (var i = 0; i < layers.length; i++) {
-            if (layers[i].name.toLowerCase() === layerName.toLowerCase()) return i;
+            if ((layers[i].name || "").toLowerCase() === layerName.toLowerCase()) return i;
         }
         return -1;
     }
@@ -37,56 +39,59 @@
         return null;
     }
 
+    // Robust Classic Tween logic learned from your eyebrow script
     function createClassicTweenRange(layerIndex, start, end) {
-        timeline.setSelectedLayers(layerIndex);
-        timeline.setSelectedFrames(start, end);
-        timeline.createMotionTween();
+        try {
+            timeline.setSelectedLayers(layerIndex);
+            timeline.setSelectedFrames(start, end);
+            // This method creates the tween span
+            timeline.createMotionTween(); 
+        } catch (e) {
+            try { 
+                // Reliable fallback for modern Adobe Animate versions
+                fl.runMenuCommand("Insert Classic Tween"); 
+            } catch (e2) {}
+        }
     }
 
-    // ✅ Move both eyes together
     function animateEyes(layerName, direction, amount) {
         var idx = findLayerIndex(layerName);
         if (idx < 0) {
-            alert("Layer not found: " + layerName);
+            fl.trace("Layer not found: " + layerName);
             return;
         }
 
         var start = startFrame;
         var end = startFrame + moveFrames;
 
+        // 1. Create boundary keyframes
         ensureKeyframe(idx, start);
         ensureKeyframe(idx, end);
 
+        // 2. Target the element at the destination frame
         var el = getElement(idx, end);
         if (!el) return;
 
+        // 3. Movement Logic for Top Left
         switch (direction) {
-            case "left":  el.x -= amount; break;
-            case "right": el.x += amount; break;
-            case "up":    el.y -= amount; break;
-            case "down":  el.y += amount; break;
-            case "rightUpCorner": 
-                 el.y -= amount;
-                 el.x += amount;
-                break;
-            case "rightDownCorner":
-                  el.y += amount;
-                  el.x += amount;
-                break;
             case "leftUpCorner":
-                  el.y -= amount;
-                  el.x -= amount;
+                  el.y -= amount; // Move Up
+                  el.x -= amount; // Move Left
                 break;
-            case "leftDownCorner":
-                  el.y += amount;
-                  el.x -= amount;
-                break;
+            case "left":          el.x -= amount; break;
+            case "right":         el.x += amount; break;
+            case "up":            el.y -= amount; break;
+            case "down":          el.y += amount; break;
+            case "rightUpCorner": el.y -= amount; el.x += amount; break;
+            case "rightDownCorner": el.y += amount; el.x += amount; break;
+            case "leftDownCorner": el.y += amount; el.x -= amount; break;
         }
 
-        //createClassicTweenRange(idx, start, end);
+        // 4. Apply the Classic Tween
+        createClassicTweenRange(idx, start, end);
     }
 
-    // 👇 Examples:
+    // 👇 Executes movement to Top Left
     animateEyes("eyeBall", "leftUpCorner", moveAmount);
 
 })();

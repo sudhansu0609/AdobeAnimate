@@ -1,6 +1,7 @@
 (function main() {
     var file = fl.configURI + "Commands/commonVariables.jsfl";
-    fl.runScript(file);
+    try { fl.runScript(file); } catch (e) {}
+
     var doc = fl.getDocumentDOM();
     if (!doc) {
         alert("No document open!");
@@ -10,12 +11,14 @@
     var timeline = doc.getTimeline();
     var layers = timeline.layers;
     var startFrame = timeline.currentFrame;
-    var moveFrames = CONFIG.moveFrames; // number of frames for movement tween
-    var moveAmount = CONFIG.moveAmount; // default pixels to move
+
+    // Safety checks for CONFIG variables
+    var moveFrames = (typeof CONFIG !== "undefined" && CONFIG.moveFrames) ? CONFIG.moveFrames : 6;
+    var moveAmount = (typeof CONFIG !== "undefined" && typeof CONFIG.moveAmountlESS !== "undefined") ? CONFIG.moveAmountlESS : 4;
 
     function findLayerIndex(layerName) {
         for (var i = 0; i < layers.length; i++) {
-            if (layers[i].name.toLowerCase() === layerName.toLowerCase()) return i;
+            if ((layers[i].name || "").toLowerCase() === layerName.toLowerCase()) return i;
         }
         return -1;
     }
@@ -35,56 +38,58 @@
         return null;
     }
 
+    // LEARNED FROM EYEBROW SCRIPT: Robust way to create a Classic Tween span
     function createClassicTweenRange(layerIndex, start, end) {
-        timeline.setSelectedLayers(layerIndex);
-        timeline.setSelectedFrames(start, end);
-        timeline.createMotionTween();
+        try {
+            timeline.setSelectedLayers(layerIndex);
+            timeline.setSelectedFrames(start, end);
+            // This attempts to create the motion/classic tween based on selection
+            timeline.createMotionTween();
+        } catch (e) {
+            try { 
+                // Reliable fallback for modern Adobe Animate versions (purple arrow)
+                fl.runMenuCommand("Insert Classic Tween"); 
+            } catch (e2) {}
+        }
     }
 
-    // ✅ Move both eyes together
     function animateEyes(layerName, direction, amount) {
         var idx = findLayerIndex(layerName);
         if (idx < 0) {
-            alert("Layer not found: " + layerName);
+            fl.trace("Layer not found: " + layerName);
             return;
         }
 
         var start = startFrame;
         var end = startFrame + moveFrames;
 
+        // 1. Establish the keyframes
         ensureKeyframe(idx, start);
         ensureKeyframe(idx, end);
 
+        // 2. Get the element at the destination frame to move it
         var el = getElement(idx, end);
         if (!el) return;
 
+        // 3. Movement Logic
         switch (direction) {
-            case "left":  el.x -= amount; break;
-            case "right": el.x += amount; break;
-            case "up":    el.y -= amount; break;
-            case "down":  el.y += amount; break;
-            case "rightUpCorner": 
-                 el.y -= amount;
-                 el.x += amount;
+            case "down":
+                  el.y += amount; // Move Down (Positive Y)
                 break;
-            case "rightDownCorner":
-                  el.y += amount;
-                  el.x += amount;
-                break;
-            case "leftUpCorner":
-                  el.y -= amount;
-                  el.x -= amount;
-                break;
-            case "leftDownCorner":
-                  el.y += amount;
-                  el.x -= amount;
-                break;
+            case "up":            el.y -= amount; break;
+            case "left":          el.x -= amount; break;
+            case "right":         el.x += amount; break;
+            case "rightUpCorner": el.y -= amount; el.x += amount; break;
+            case "rightDownCorner": el.y += amount; el.x += amount; break;
+            case "leftUpCorner":  el.y -= amount; el.x -= amount; break;
+            case "leftDownCorner": el.y += amount; el.x -= amount; break;
         }
 
-        //createClassicTweenRange(idx, start, end);
+        // 4. Create the purple Classic Tween span
+        createClassicTweenRange(idx, start, end);
     }
 
-    // 👇 Examples:
+    // 👇 Executes the Downward movement
     animateEyes("eyeBall", "down", moveAmount);
 
 })();

@@ -9,7 +9,7 @@
     var fps = doc.frameRate;
 
     // --- prompt seconds ---
-    var s = prompt("Enter total length in seconds:", "180");
+    var s = prompt("Enter total length in seconds:", "185");
     if (!s) return;
     var seconds = Number(s);
     if (isNaN(seconds) || seconds <= 0) { alert("Invalid number of seconds!"); return; }

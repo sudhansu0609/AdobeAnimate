@@ -44,8 +44,8 @@
         }
 
         // Detect side for eyebrows/eyeWhite
-        var isLeft = (lname.indexOf("left") !== -1) || (lname.indexOf("l_") !== -1) || (lname.indexOf("_l") !== -1);
-        var isRight = (lname.indexOf("right") !== -1) || (lname.indexOf("r_") !== -1) || (lname.indexOf("_r") !== -1);
+        var isLeft = (lname.toLowerCase().indexOf("left") !== -1) || (lname.toLowerCase().indexOf("l_") !== -1) || (lname.toLowerCase().indexOf("_l") !== -1);
+        var isRight = (lname.toLowerCase().indexOf("right") !== -1) || (lname.toLowerCase().toLowerCase().indexOf("r_") !== -1) || (lname.toLowerCase().indexOf("_r") !== -1);
 
         // 1) eye white detection: contains "white" and "eye" OR contains "eyewhite"
         if ((lname.indexOf("eyewhite") !== -1) || (lname.indexOf("eye") !== -1 && lname.indexOf("white") !== -1)) {
@@ -56,13 +56,13 @@
         }
 
         // 2) eyeball detection: user says there will be only one eyeBall -> always name "eyeBall"
-        if ((lname.indexOf("ball") !== -1) || (lname.indexOf("balls") !== -1)) {
+        if ((lname.toLowerCase().indexOf("ball") !== -1) || (lname.toLowerCase().indexOf("balls") !== -1)) {
             layer.name = "eyeBall";
             continue;
         }
 
         // 3) eyebrow detection: contains "brow" or "eyebrow"
-        if (lname.indexOf("brow") !== -1) {
+        if (lname.toLowerCase().indexOf("brow") !== -1) {
             if (isLeft) layer.name = "leftEyebrow";
             else if (isRight) layer.name = "rightEyebrow";
             else layer.name = "eyebrow";

@@ -1,6 +1,7 @@
 (function main() {
     var file = fl.configURI + "Commands/commonVariables.jsfl";
-    fl.runScript(file);
+    try { fl.runScript(file); } catch (e) {}
+
     var doc = fl.getDocumentDOM();
     if (!doc) {
         alert("No document is open!");
@@ -9,58 +10,91 @@
 
     var timeline = doc.getTimeline();
     var layers = timeline.layers;
-    var startFrame = timeline.currentFrame; // <<-- NEW: start at playhead
-    var moveFrames = 10;
+    var startFrame = timeline.currentFrame; // <<-- start at playhead
 
-    var browFrames = CONFIG.browFrames;
-    var browMoveAmount = -CONFIG.browMoveAmount;
+    var moveFrames = 8;
 
+    var browFrames = (typeof CONFIG !== "undefined" && CONFIG.browFrames) ? CONFIG.browFrames : 6;
+    var browMoveAmount = (typeof CONFIG !== "undefined" && typeof CONFIG.browMoveAmount !== "undefined") ? -CONFIG.browMoveAmount : -6;
+
+    // delay between forward end and reverse start
+    var delayFrames = (typeof CONFIG !== "undefined" && CONFIG.browDelayFrames) ? CONFIG.browDelayFrames : 6;
 
     function findLayerIndex(layerName) {
         for (var i = 0; i < layers.length; i++) {
-            if (layers[i].name.toLowerCase() === layerName.toLowerCase()) return i;
+            try {
+                if ((layers[i].name || "").toLowerCase() === layerName.toLowerCase()) return i;
+            } catch (e) {}
         }
         return -1;
     }
-   
+
     function ensureKeyframe(layerIndex, frameIndex) {
-        timeline.setSelectedLayers(layerIndex);
-        timeline.setSelectedFrames(frameIndex, frameIndex);
-        var fr = layers[layerIndex].frames[frameIndex];
-        if (!fr || !fr.isKeyframe) {
-            timeline.insertKeyframe(frameIndex);
-        }
+        try {
+            timeline.setSelectedLayers(layerIndex);
+            timeline.setSelectedFrames(frameIndex, frameIndex);
+            var fr = layers[layerIndex].frames[frameIndex];
+            if (!fr || !fr.isKeyframe) {
+                timeline.insertKeyframe(frameIndex);
+            }
+        } catch (e) {}
     }
 
     function getElement(layerIndex, frameIndex) {
-        var fr = layers[layerIndex].frames[frameIndex];
-        if (fr && fr.elements && fr.elements.length > 0) return fr.elements[0];
+        try {
+            var fr = layers[layerIndex].frames[frameIndex];
+            if (fr && fr.elements && fr.elements.length > 0) return fr.elements[0];
+        } catch (e) {}
         return null;
     }
 
     function createClassicTweenRange(layerIndex, start, end) {
-        timeline.setSelectedLayers(layerIndex);
-        timeline.setSelectedFrames(start, end);
-        timeline.createMotionTween();
+        try {
+            timeline.setSelectedLayers(layerIndex);
+            timeline.setSelectedFrames(start, end);
+            timeline.createMotionTween();
+        } catch (e) {
+            try { fl.runMenuCommand("Insert Classic Tween"); } catch (e2) {}
+        }
     }
 
 
-    function animateEyeBrowsUp(browLayerName) {
+    function animateEyeBrowsUpThenDown(browLayerName) {
         var idx = findLayerIndex(browLayerName);
         if (idx < 0) return;
 
-        var browStart = startFrame + browFrames;
+        // The script follows your original timing:
+        // forward: from browStart -> browStart + browFrames
+        var browStart = startFrame ;
+        var forwardEnd = browStart + browFrames;
 
         ensureKeyframe(idx, browStart);
-        ensureKeyframe(idx, browStart + browFrames);
+        ensureKeyframe(idx, forwardEnd);
 
-        var brow = getElement(idx, browStart);
-        brow.y += browMoveAmount;
+        var browEndEl = getElement(idx, forwardEnd);
+        if (!browEndEl) return;
+        // move up (browMoveAmount is negative for up)
+        browEndEl.y += browMoveAmount;
 
-        //createClassicTweenRange(idx, browStart, blinkStart + blinkFrames);
+        createClassicTweenRange(idx, browStart, forwardEnd);
+
+        // ---- reverse after delay ----
+        var reverseStart = forwardEnd + delayFrames;
+        var reverseEnd = reverseStart + browFrames;
+
+        ensureKeyframe(idx, reverseStart);
+        ensureKeyframe(idx, reverseEnd);
+
+        var browRevEndEl = getElement(idx, reverseEnd);
+        if (!browRevEndEl) return;
+        // move back down by the opposite amount
+        browRevEndEl.y -= browMoveAmount; // subtract because browMoveAmount is negative
+
+        createClassicTweenRange(idx, reverseStart, reverseEnd);
     }
 
-    animateEyeBrowsUp("leftEyeBrow");
-    animateEyeBrowsUp("rightEyeBrow");
+    animateEyeBrowsUpThenDown("leftEyeBrow");
+    animateEyeBrowsUpThenDown("rightEyeBrow");
 
+    // alert("Eyebrows lifted and returned (classic tweens) starting at frame " + startFrame);
 })();
